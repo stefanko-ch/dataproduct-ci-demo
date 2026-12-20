@@ -25,7 +25,7 @@ outputPorts:
   - name: orders_clean
     description: One row per order, after validation against the orders contract.
     type: tables
-    version: 1.0.0
+    version: 2.0.0
     contractId: 8a1c6e3f-9b4d-4a2e-b7c8-5d6e7f8a9b0c
 
   - name: orders_items
