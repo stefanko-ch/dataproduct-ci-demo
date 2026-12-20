@@ -62,16 +62,34 @@ def check_policy(product: dict, base: dict | None) -> list[str]:
     if "status" not in product:
         out.append("policy: status is missing (required by this repo, optional in the schema)")
     if base is not None:
-        if ports_changed(base, product) and product.get("version") == base.get("version"):
+        change = describe_port_change(base, product)
+        if change and product.get("version") == base.get("version"):
             out.append(
-                f"policy: outputPorts changed but version stayed at {product.get('version')!r}. "
+                f"policy: {change} but product version stayed at {product.get('version')!r}. "
                 f"Bump it (semver)."
             )
     return out
 
 
-def ports_changed(a: dict, b: dict) -> bool:
-    return (a.get("outputPorts") or []) != (b.get("outputPorts") or [])
+def describe_port_change(a: dict, b: dict) -> str | None:
+    """Return a short human-readable label for what changed in outputPorts, or None."""
+    before = {p.get("name"): p for p in (a.get("outputPorts") or [])}
+    after = {p.get("name"): p for p in (b.get("outputPorts") or [])}
+    removed = sorted(set(before) - set(after))
+    added = sorted(set(after) - set(before))
+    if removed:
+        return f"output port {removed[0]!r} was removed"
+    if added:
+        return f"output port {added[0]!r} was added"
+    for name in sorted(set(before) & set(after)):
+        if before[name].get("version") != after[name].get("version"):
+            return (
+                f"output port {name!r} bumped from version "
+                f"{before[name].get('version')!r} to {after[name].get('version')!r}"
+            )
+        if before[name] != after[name]:
+            return f"output port {name!r} changed"
+    return None
 
 
 def validate(path: str, base_path: str | None) -> int:
