@@ -1,0 +1,68 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: 8a1c6e3f-9b4d-4a2e-b7c8-5d6e7f8a9b0c
+name: Sales orders
+version: 1.0.0
+status: active
+domain: sales
+tags: [orders, revenue]
+
+description:
+  purpose: >
+    One row per web-shop order. The authoritative source for order-level reporting.
+  usage: >
+    Revenue dashboards, order-status monitoring, customer analytics.
+  limitations: >
+    Amounts in CHF incl. VAT. Does not carry order lines – join with the
+    order_items contract for per-line detail.
+
+schema:
+  - name: orders
+    properties:
+      - name: order_id
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        primaryKey: true
+        criticalDataElement: true
+        examples: [O-000123]
+      - name: customer_id
+        logicalType: string
+        required: true
+        classification: restricted
+      - name: order_ts
+        logicalType: timestamp
+        physicalType: TIMESTAMP
+        required: true
+      - name: status
+        logicalType: string
+        required: true
+        criticalDataElement: true
+        enum:
+          - value: placed
+            label: Placed
+          - value: shipped
+            label: Shipped
+          - value: delivered
+            label: Delivered
+          - value: canceled
+            label: Canceled
+            description: Not revenue.
+      - name: total_chf
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+
+servers:
+  - server: local
+    type: duckdb
+    database: shop.duckdb
+    schema: sales
+
+slaProperties:
+  - property: latency
+    value: 15
+    unit: m
+  - property: retention
+    value: 10
+    unit: y

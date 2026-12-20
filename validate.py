@@ -1,0 +1,94 @@
+"""Validate ODPS files against the schema, dereference contracts, enforce policy.
+
+Three checks, in order:
+
+1. Schema – the file is valid ODPS v1.1.0 (official JSON Schema).
+2. Dereference – every `contractId` on a port points to a contract that exists
+   in `contracts/`. The schema only checks that the field is a string.
+3. Policy – `status` must be present (the schema makes it optional), and if the
+   output ports changed since the base branch the product `version` must have
+   been bumped. CI passes the base-branch copy as a second argument.
+"""
+import json
+import sys
+from pathlib import Path
+
+import yaml
+from jsonschema import Draft201909Validator
+
+ROOT = Path(__file__).parent
+SCHEMA = json.loads((ROOT / "schema" / "odps-v1.1.0.json").read_text())
+CONTRACTS = ROOT / "contracts"
+
+
+def load_yaml(path: Path) -> dict:
+    return yaml.safe_load(path.read_text())
+
+
+def contract_ids() -> set[str]:
+    """Every id declared by a YAML file under contracts/."""
+    ids = set()
+    for p in CONTRACTS.glob("*.yaml"):
+        c = load_yaml(p)
+        if "id" in c:
+            ids.add(str(c["id"]))
+    return ids
+
+
+def check_schema(product: dict) -> list[str]:
+    errors = Draft201909Validator(SCHEMA).iter_errors(product)
+    return [
+        f"schema: {' / '.join(str(p) for p in e.absolute_path) or '<root>'}: {e.message}"
+        for e in errors
+    ]
+
+
+def check_dereference(product: dict) -> list[str]:
+    known = contract_ids()
+    out = []
+    for ports in ("inputPorts", "outputPorts"):
+        for i, port in enumerate(product.get(ports) or []):
+            cid = port.get("contractId")
+            if cid and cid not in known:
+                out.append(
+                    f"dereference: {ports}[{i}] ({port.get('name', '?')}): "
+                    f"contractId {cid} is not in contracts/"
+                )
+    return out
+
+
+def check_policy(product: dict, base: dict | None) -> list[str]:
+    out = []
+    if "status" not in product:
+        out.append("policy: status is missing (required by this repo, optional in the schema)")
+    if base is not None:
+        if ports_changed(base, product) and product.get("version") == base.get("version"):
+            out.append(
+                f"policy: outputPorts changed but version stayed at {product.get('version')!r}. "
+                f"Bump it (semver)."
+            )
+    return out
+
+
+def ports_changed(a: dict, b: dict) -> bool:
+    return (a.get("outputPorts") or []) != (b.get("outputPorts") or [])
+
+
+def validate(path: str, base_path: str | None) -> int:
+    product = load_yaml(Path(path))
+    base = load_yaml(Path(base_path)) if base_path else None
+
+    errors = check_schema(product) + check_dereference(product) + check_policy(product, base)
+    if not errors:
+        print(f"{path}: valid ODPS {product.get('apiVersion')}")
+        return 0
+    for e in errors:
+        print(f"{path}: {e}")
+    return 1
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (2, 3):
+        print("usage: validate.py <product.odps.yaml> [<base.odps.yaml>]")
+        sys.exit(2)
+    sys.exit(validate(sys.argv[1], sys.argv[2] if len(sys.argv) == 3 else None))

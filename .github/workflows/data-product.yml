@@ -1,0 +1,32 @@
+name: Data product
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v10.3.0
+
+      - name: Install dependencies (pinned in uv.lock)
+        run: uv sync --locked
+
+      - name: Validate every ODPS file
+        run: |
+          set -e
+          for f in products/*.odps.yaml; do
+            if [ "${{ github.event_name }}" = "pull_request" ] && \
+               git cat-file -e "origin/${{ github.base_ref }}:$f" 2>/dev/null; then
+              git show "origin/${{ github.base_ref }}:$f" > /tmp/base.odps.yaml
+              uv run python validate.py "$f" /tmp/base.odps.yaml
+            else
+              uv run python validate.py "$f"
+            fi
+          done

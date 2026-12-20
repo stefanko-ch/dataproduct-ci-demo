@@ -1,0 +1,41 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: 2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a
+name: Sales order items
+version: 1.0.0
+status: active
+domain: sales
+tags: [orders, lines]
+
+description:
+  purpose: >
+    Order lines. One row per order and product on that order.
+  usage: >
+    Product-level revenue, unit counts, basket analysis.
+  limitations: >
+    No gross-margin data – `products` carries list price only.
+
+schema:
+  - name: order_items
+    properties:
+      - name: order_id
+        logicalType: string
+        required: true
+        relationships:
+          - type: foreignKey
+            to: orders.order_id
+      - name: sku
+        logicalType: string
+        required: true
+      - name: quantity
+        logicalType: integer
+        required: true
+      - name: unit_price_chf
+        logicalType: number
+        required: true
+
+servers:
+  - server: local
+    type: duckdb
+    database: shop.duckdb
+    schema: sales
