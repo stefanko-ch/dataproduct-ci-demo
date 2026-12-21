@@ -5,7 +5,8 @@ two [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts fo
 `validate.py` against the official JSON Schema plus two policy checks.
 
 Written for the article
-[Open Data Product Standard: when a contract isn't enough](https://stefanko.ch/p/open-data-product-standard-hands-on/).
+[Open Data Product Standard: when a contract isn't enough](https://stefanko.ch/p/open-data-product-standard-hands-on/),
+also on [Medium](https://medium.com/@stefanko-ch/open-data-product-standard-when-a-contract-isnt-enough-8236149131cf).
 The four open pull requests are the four failure modes from the post: each one turns CI red.
 
 ## What's in it
