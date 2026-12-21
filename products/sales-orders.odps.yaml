@@ -2,7 +2,7 @@ apiVersion: v1.1.0
 kind: DataProduct
 id: 7f3c9d5e-4b2a-4e1c-9a8d-2f1e3a4b5c6d
 name: Sales orders
-version: v1.0.0
+version: v1.1.0
 status: active
 domain: sales
 tenant: webshop
@@ -26,7 +26,7 @@ outputPorts:
     description: One row per order, after validation against the orders contract.
     type: tables
     version: 1.0.0
-    contractId: 8a1c6e3f-9b4d-4a2e-b7c8-5d6e7f8a9b0c
+    contractId: 00000000-dead-beef-0000-000000000042
 
   - name: orders_items
     description: Order lines, one row per order x product.
