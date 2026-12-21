@@ -3,7 +3,6 @@ kind: DataProduct
 id: 7f3c9d5e-4b2a-4e1c-9a8d-2f1e3a4b5c6d
 name: Sales orders
 version: v1.0.0
-status: active
 domain: sales
 tenant: webshop
 
