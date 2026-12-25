@@ -1,0 +1,57 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: aefa4015-9419-430d-851d-19463304ab4a
+name: Monthly revenue
+version: 1.0.0
+status: active
+domain: analytics
+tags: [revenue, monthly]
+
+description:
+  purpose: >
+    One row per calendar month. Rolled up from `daily_revenue` for reports
+    that don't need day-level resolution.
+  usage: >
+    Monthly finance reports, board slides, trend charts across quarters.
+  limitations: >
+    A partial current month is included – the latest row updates as the
+    month progresses. Only closed months are final.
+
+schema:
+  - name: monthly_revenue
+    properties:
+      - name: month
+        logicalType: date
+        physicalType: DATE
+        required: true
+        primaryKey: true
+        description: First day of the month.
+        examples: [2026-03-01]
+      - name: orders_count
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+      - name: gross_chf
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        criticalDataElement: true
+      - name: net_chf
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        criticalDataElement: true
+
+servers:
+  - server: local
+    type: duckdb
+    database: analytics.duckdb
+    schema: analytics
+
+slaProperties:
+  - property: latency
+    value: 1
+    unit: d
+  - property: retention
+    value: 10
+    unit: y
