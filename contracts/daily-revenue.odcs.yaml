@@ -1,0 +1,60 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: 7dd33c4c-973d-42d0-ad4c-e6da6837f887
+name: Daily revenue
+version: 1.0.0
+status: active
+domain: analytics
+tags: [revenue, daily]
+
+description:
+  purpose: >
+    One row per calendar day, aggregated from orders. Gross and net revenue
+    in CHF, order counts split by status.
+  usage: >
+    Revenue dashboards, trend charts, daily reporting to finance.
+  limitations: >
+    Canceled orders are counted but excluded from `net_chf`. Timezone is
+    Europe/Zurich – `order_ts` is bucketed by local day.
+
+schema:
+  - name: daily_revenue
+    properties:
+      - name: day
+        logicalType: date
+        physicalType: DATE
+        required: true
+        primaryKey: true
+        examples: [2026-03-24]
+      - name: orders_count
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+      - name: canceled_count
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+      - name: gross_chf
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        criticalDataElement: true
+      - name: net_chf
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        criticalDataElement: true
+
+servers:
+  - server: local
+    type: duckdb
+    database: analytics.duckdb
+    schema: analytics
+
+slaProperties:
+  - property: latency
+    value: 1
+    unit: h
+  - property: retention
+    value: 10
+    unit: y

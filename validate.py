@@ -1,11 +1,14 @@
 """Validate ODPS files against the schema, dereference contracts, enforce policy.
 
-Three checks, in order:
+Four checks, in order:
 
 1. Schema – the file is valid ODPS v1.1.0 (official JSON Schema).
 2. Dereference – every `contractId` on a port points to a contract that exists
    in `contracts/`. The schema only checks that the field is a string.
-3. Policy – `status` must be present (the schema makes it optional), and if the
+3. Version pin – every input port's `version` matches the current `version` of
+   the contract it points to. A stale pin means this product was built against
+   an older contract than the one that is now live.
+4. Policy – `status` must be present (the schema makes it optional), and if the
    output ports changed since the base branch the product `version` must have
    been bumped. CI passes the base-branch copy as a second argument.
 """
@@ -27,12 +30,17 @@ def load_yaml(path: Path) -> dict:
 
 def contract_ids() -> set[str]:
     """Every id declared by a YAML file under contracts/."""
-    ids = set()
+    return set(contracts_by_id().keys())
+
+
+def contracts_by_id() -> dict[str, dict]:
+    """Map every contract id to its parsed YAML."""
+    out = {}
     for p in CONTRACTS.glob("*.yaml"):
         c = load_yaml(p)
         if "id" in c:
-            ids.add(str(c["id"]))
-    return ids
+            out[str(c["id"])] = c
+    return out
 
 
 def check_schema(product: dict) -> list[str]:
@@ -54,6 +62,29 @@ def check_dereference(product: dict) -> list[str]:
                     f"dereference: {ports}[{i}] ({port.get('name', '?')}): "
                     f"contractId {cid} is not in contracts/"
                 )
+    return out
+
+
+def check_input_pins(product: dict) -> list[str]:
+    """Input ports must pin a version that matches the referenced contract."""
+    contracts = contracts_by_id()
+    out = []
+    for i, port in enumerate(product.get("inputPorts") or []):
+        cid = port.get("contractId")
+        pinned = port.get("version")
+        if not cid or cid not in contracts:
+            continue  # dereference already reported this
+        current = str(contracts[cid].get("version"))
+        if pinned is None:
+            out.append(
+                f"version-pin: inputPorts[{i}] ({port.get('name', '?')}): "
+                f"no version pinned, contract {cid} is at {current}"
+            )
+        elif str(pinned) != current:
+            out.append(
+                f"version-pin: inputPorts[{i}] ({port.get('name', '?')}): "
+                f"pinned {pinned!r} but contract {cid} is at {current!r}"
+            )
     return out
 
 
@@ -96,7 +127,12 @@ def validate(path: str, base_path: str | None) -> int:
     product = load_yaml(Path(path))
     base = load_yaml(Path(base_path)) if base_path else None
 
-    errors = check_schema(product) + check_dereference(product) + check_policy(product, base)
+    errors = (
+        check_schema(product)
+        + check_dereference(product)
+        + check_input_pins(product)
+        + check_policy(product, base)
+    )
     if not errors:
         print(f"{path}: valid ODPS {product.get('apiVersion')}")
         return 0

@@ -1,0 +1,72 @@
+apiVersion: v1.1.0
+kind: DataProduct
+id: ea8e0a0b-424a-4f01-a264-fe5ee4cb7b76
+name: Revenue analytics
+version: v1.0.0
+status: active
+domain: analytics
+tenant: webshop
+
+description:
+  purpose: >
+    Daily and monthly revenue for the Swiss web shop, aggregated from sales
+    orders. One number per day, one per month.
+  usage: >
+    Revenue dashboards, finance reports, board slides.
+  limitations: >
+    Canceled orders are counted but excluded from `net_chf`. Timezone is
+    Europe/Zurich. The current day and current month are preliminary.
+
+tags: ['domain:analytics', 'tier:gold', 'pii:no']
+
+inputPorts:
+  - name: source_orders
+    version: 1.0.0
+    contractId: 8a1c6e3f-9b4d-4a2e-b7c8-5d6e7f8a9b0c
+
+outputPorts:
+  - name: daily_revenue
+    description: One row per calendar day.
+    type: tables
+    version: 1.0.0
+    contractId: 7dd33c4c-973d-42d0-ad4c-e6da6837f887
+    inputContracts:
+      - id: 8a1c6e3f-9b4d-4a2e-b7c8-5d6e7f8a9b0c
+        version: 1.0.0
+
+  - name: monthly_revenue
+    description: One row per calendar month, rolled up from daily_revenue.
+    type: tables
+    version: 1.0.0
+    contractId: aefa4015-9419-430d-851d-19463304ab4a
+    inputContracts:
+      - id: 7dd33c4c-973d-42d0-ad4c-e6da6837f887
+        version: 1.0.0
+
+team:
+  name: Analytics data team
+  members:
+    - username: sk@stefanko.ch
+      role: owner
+    - username: finance@example.com
+      role: known-consumer
+
+support:
+  - channel: '#analytics-data'
+    tool: slack
+    url: https://example.slack.com/channels/analytics-data
+    scope: interactive
+  - channel: analytics-oncall
+    tool: email
+    url: mailto:analytics-oncall@example.com
+    scope: issues
+
+managementPorts:
+  - name: catalog
+    type: discovery
+    content: openmetadata
+    url: https://catalog.example.com/products/ea8e0a0b-424a-4f01-a264-fe5ee4cb7b76
+  - name: quality
+    type: observability
+    content: datacontract-ci
+    url: https://github.com/stefanko-ch/dataproduct-ci-demo/actions

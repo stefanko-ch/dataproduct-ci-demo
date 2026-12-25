@@ -1,24 +1,29 @@
 # dataproduct-ci-demo
 
-A minimal example of an [Open Data Product Standard](https://bitol-io.github.io/open-data-product-standard/) (ODPS v1.1.0) file wrapped around
-two [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts for a small web-shop, validated on every pull request by
-`validate.py` against the official JSON Schema plus two policy checks.
+A minimal example of two [Open Data Product Standard](https://bitol-io.github.io/open-data-product-standard/) (ODPS v1.1.0) files wrapped around
+four [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts for a small web-shop, validated on every pull request by
+`validate.py` against the official JSON Schema plus three policy checks.
 
-Written for the article
-[Open Data Product Standard: when a contract isn't enough](https://stefanko.ch/p/open-data-product-standard-hands-on/),
-also on [Medium](https://medium.com/@stefanko-ch/open-data-product-standard-when-a-contract-isnt-enough-8236149131cf).
-The four open pull requests are the four failure modes from the post: each one turns CI red.
+`sales-orders` is the silver product, `revenue-analytics` is a gold product built on top of it – its input port pins the `orders` contract at the exact version it was built against. Written for two articles:
+
+- [Open Data Product Standard: when a contract isn't enough](https://stefanko.ch/p/open-data-product-standard-hands-on/) – the `sales-orders` product and the first three checks
+- [Two products, one mesh: when ODPS and ODCS work together](https://stefanko.ch/p/odps-odcs-together/) – `revenue-analytics` on top, and the version-pin check that catches upstream drift
+
+The open pull requests are the failure modes from the posts: each one turns CI red.
 
 ## What's in it
 
 | File | What it is |
 |---|---|
-| `products/sales-orders.odps.yaml` | The data product – two output ports, each with a `contractId` pointing to a contract in `contracts/`, plus team, support and management ports |
+| `products/sales-orders.odps.yaml` | Silver product – two output ports (`orders_clean`, `orders_items`) |
+| `products/revenue-analytics.odps.yaml` | Gold product – one input port pinned to `orders` v1.0.0, two output ports (`daily_revenue`, `monthly_revenue`) |
 | `contracts/orders.odcs.yaml` | ODCS contract for the `orders_clean` port – `orders` schema with primary key, enum status, SLAs |
 | `contracts/order-items.odcs.yaml` | ODCS contract for the `orders_items` port – `order_items` schema with a foreign-key relationship to `orders` |
+| `contracts/daily-revenue.odcs.yaml` | ODCS contract for the `daily_revenue` port – one row per day |
+| `contracts/monthly-revenue.odcs.yaml` | ODCS contract for the `monthly_revenue` port – rolled up from daily |
 | `schema/odps-v1.1.0.json` | The official ODPS v1.1.0 JSON Schema, from [bitol-io/open-data-product-standard](https://github.com/bitol-io/open-data-product-standard) |
-| `validate.py` | Three checks – schema (JSON Schema), dereference (every `contractId` must exist in `contracts/`), policy (`status` must be set; output ports must bump the product version) |
-| `.github/workflows/data-product.yml` | Runs `validate.py` on every pull request, with the base-branch copy passed in for the version-bump check |
+| `validate.py` | Four checks – schema (JSON Schema), dereference (every `contractId` must exist), version-pin (input ports pin the contract's current version), policy (`status` must be set; output ports must bump the product version) |
+| `.github/workflows/data-product.yml` | Runs `validate.py` on every ODPS file in `products/`, with the base-branch copy for the version-bump check |
 | `pyproject.toml`, `uv.lock` | Pinned dependencies, installed with uv |
 
 ## Setup
